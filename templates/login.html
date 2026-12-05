@@ -1,10 +1,14 @@
-{% extends 'base.html' %}
+{% extends 'auth_base.html' %}
+{% from '_macros.html' import field %}
+{% block title %}Sign In{% endblock %}
 {% block content %}
-<h2>Login</h2>
-<form method="POST">
+<h1>Sign In</h1>
+<p class="sub">Access the research dashboard.</p>
+<form method="POST" novalidate>
     {{ form.hidden_tag() }}
-    {{ form.email.label }} {{ form.email(class_="input-field") }}<br>
-    {{ form.password.label }} {{ form.password(placeholder="Enter your password") }}<br>
-    {{ form.submit(class_="btn btn-primary") }}
+    {{ field(form.email, placeholder="you@example.com", autocomplete="email") }}
+    {{ field(form.password, placeholder="Password", autocomplete="current-password") }}
+    {{ form.submit(class_="btn") }}
 </form>
+<p class="alt">No account yet? <a href="{{ url_for('register') }}">Sign Up</a></p>
 {% endblock %}

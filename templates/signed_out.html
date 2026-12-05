@@ -1,0 +1,13 @@
+{% extends 'auth_base.html' %}
+{% block title %}Signed Out{% endblock %}
+{% block content %}
+<div class="center">
+    <svg class="check" viewBox="0 0 80 80" aria-hidden="true">
+        <circle cx="40" cy="40" r="32"></circle>
+        <path d="M26 41 l10 10 l19 -22"></path>
+    </svg>
+    <h1>You are signed out</h1>
+    <p class="sub">Your session has ended. The research dashboard is locked again.</p>
+    <p><a class="link" href="{{ url_for('login') }}">Back to Sign In</a></p>
+</div>
+{% endblock %}
