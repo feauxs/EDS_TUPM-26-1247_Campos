@@ -2,6 +2,8 @@ from flask import Flask, render_template, redirect, url_for, request, flash
 from flask_login import LoginManager, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 import os
+from dotenv import load_dotenv
+load_dotenv()
 
 from forms import RegisterForm, LoginForm
 from models import db, User, Student
@@ -11,7 +13,7 @@ app = Flask(__name__, instance_relative_config=True)
 # Make sure the instance folder exists before the database is used
 os.makedirs(app.instance_path, exist_ok=True)
 
-app.config['SECRET_KEY'] = 'my-secret-key'
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev-only-change-me')
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(app.instance_path, 'app.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
