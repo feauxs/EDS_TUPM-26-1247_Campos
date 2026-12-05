@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Methodology{% endblock %}
+{% block content %}
+<h2>About and Methodology</h2>
+
+<h3>Dataset source</h3>
+<p>KITTI 3D Object Detection benchmark (Geiger et al.), training split, Velodyne LiDAR scans. Each point has x, y, z (meters) and a reflectance value between 0 and 1. Use is limited to non-commercial and academic purposes, so the raw scans are not included in this project. Only a small derived sample is stored.</p>
+
+<h3>Processing steps</h3>
+<ol>
+    <li><strong>Load:</strong> read the extracted CSV and check that the required columns exist.</li>
+    <li><strong>Standardize:</strong> convert columns to numbers, record conversion failures, and compute range = &radic;(x&sup2; + y&sup2; + z&sup2;) in meters.</li>
+    <li><strong>Filter:</strong> keep frames whose ID satisfies ID mod 25 = 22 (applied at extraction), then keep points with range from 2 to 80 m.</li>
+    <li><strong>Clean:</strong> remove missing values, exact duplicates and reflectance outside 0 to 1; flag IQR outliers without deleting them.</li>
+    <li><strong>Analyze:</strong> NumPy statistics (mean, median, sample standard deviation and variance, skewness, IQR), Pearson and Spearman correlation, and a near (2 to 20 m) versus far (40 to 80 m) comparison.</li>
+    <li><strong>Visualize:</strong> three static graphs and two Plotly animations from the same cleaned data.</li>
+    <li><strong>Present:</strong> render everything in this protected dashboard.</li>
+    <li><strong>Export:</strong> save the cleaned data, result tables, graphs and animations to files.</li>
+</ol>
+
+<h3>Application features</h3>
+<p>Account sign up with password hashing, sign in, protected dashboard and output files, a Run Analysis action that regenerates all results, and a sign out that ends the session. Forms use CSRF protection, and sign out is a POST request.</p>
+
+<h3>Limitations</h3>
+<ul>
+    <li>KITTI provides reflectance (return intensity), not a true confidence score, so reflectance is used as a proxy for return quality.</li>
+    <li>The scans have frame IDs but no timestamps, so the second animation shows accumulated frames, not a time series.</li>
+    <li>The analysis uses 299 frames with 1,000 randomly sampled points per frame, so results describe this sample only.</li>
+    <li>The far group has far fewer points than the near group, and many far returns read zero.</li>
+    <li>Findings show association between range and reflectance, not the physical cause.</li>
+</ul>
+
+<h3>Relationship to the research paper</h3>
+<p>The IEEE paper reports the same dataset subset, filter, definitions and results shown on the dashboard. The application foundation (Flask routes, models, forms, templates) continues Laboratory Activity 10.</p>
+{% endblock %}

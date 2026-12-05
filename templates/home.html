@@ -1,6 +1,14 @@
 {% extends 'base.html' %}
+{% block title %}Home{% endblock %}
 {% block content %}
-<h2>Hello, I am {{ name }}!</h2>
-<p>Welcome to my Flask Activity 10 web page.</p>
-<p>Section: {{ section }}</p>
+<h2>LiDAR Return Reflectance versus Range in Autonomous Vehicle Scans</h2>
+<p><strong>Topic ID:</strong> AUT-01 &middot; Autonomous Systems and Robotics (LiDAR Confidence Decay)</p>
+<p><strong>Engineering problem:</strong> An autonomous vehicle relies on LiDAR returns to detect objects. As distance grows, returns tend to become weaker or disappear, which can make far objects harder to detect reliably. This project measures how the strength of LiDAR returns changes with range.</p>
+<p><strong>Application purpose:</strong> A protected dashboard that runs a reproducible Python pipeline on a KITTI LiDAR subset and presents the statistics, three graphs and two animations that describe how return reflectance behaves across range.</p>
+<p><strong>Project by:</strong> Fionah Campos, BSECE-1B, Computer Programming 1, TUP Manila.</p>
+{% if current_user.is_authenticated %}
+<p><a href="{{ url_for('dashboard') }}">Open the research dashboard</a></p>
+{% else %}
+<p><a href="{{ url_for('login') }}">Sign in</a> or <a href="{{ url_for('register') }}">sign up</a> to view the results.</p>
+{% endif %}
 {% endblock %}

@@ -1,5 +1,11 @@
 import os
+from datetime import datetime
 
+import pandas as pd
+from flask import send_from_directory
+
+from analysis.pipeline import BASE_DIR, DATA_CLEAN, PipelineError
+from analysis.visuals import generate_all
 from dotenv import load_dotenv
 from flask import Flask, render_template, redirect, url_for, flash
 from flask_login import LoginManager, login_user, login_required, logout_user, current_user
@@ -26,7 +32,19 @@ login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 login_manager.login_message = 'Please sign in to continue.'
 login_manager.login_message_category = 'error'
+OUTPUT_DIR = BASE_DIR / 'outputs'
+TABLE_NAMES = ['descriptive_stats', 'correlation', 'group_comparison',
+               'cleaning_summary', 'band_summary']
 
+
+def load_results():
+    tables = {}
+    for name in TABLE_NAMES:
+        path = OUTPUT_DIR / 'tables' / f'{name}.csv'
+        if not path.exists():
+            return None
+        tables[name] = pd.read_csv(path)
+    return tables
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -38,7 +56,7 @@ def load_user(user_id):
 
 @app.route('/')
 def home():
-    return render_template('home.html', name="Fionah Campos", section="BSECE-1B")
+    return render_template('home.html')
 
 
 @app.route('/about')
@@ -101,7 +119,25 @@ def signed_out():
 @app.route('/dashboard')
 @login_required
 def dashboard():
-    return render_template('dashboard.html')
+    tables = load_results()
+    if tables is None:
+        return render_template('dashboard.html', ready=False)
+    cleaning = dict(zip(tables['cleaning_summary']['step'], tables['cleaning_summary']['value']))
+    near, far = tables['group_comparison'].iloc[0], tables['group_comparison'].iloc[1]
+    corr = tables['correlation'].iloc[0]
+    html = {n: t.round(4).to_html(index=False, classes='data', border=0) for n, t in tables.items()}
+    preview = ''
+    if DATA_CLEAN.exists():
+        preview = pd.read_csv(DATA_CLEAN, nrows=10).round(3).to_html(index=False, classes='data', border=0)
+    stamp = (OUTPUT_DIR / 'tables' / 'descriptive_stats.csv').stat().st_mtime
+    return render_template('dashboard.html', ready=True, html=html, cleaning=cleaning,
+                           near=near, far=far, corr=corr, preview=preview,
+                           updated=datetime.fromtimestamp(stamp).strftime('%Y-%m-%d %H:%M'))
+
+@app.route('/outputs/<path:filename>')
+@login_required
+def output_file(filename):
+    return send_from_directory(OUTPUT_DIR, filename)
 
 
 @app.errorhandler(404)
@@ -114,6 +150,19 @@ def csrf_error(e):
     flash('Your session expired. Please try again.', 'error')
     return redirect(url_for('login'))
 
+@app.route('/run-analysis', methods=['POST'])
+@login_required
+def run_analysis():
+    try:
+        seconds = generate_all()
+    except PipelineError as err:
+        flash(f'Analysis could not run: {err}', 'error')
+    except Exception:
+        app.logger.exception('Analysis failed')
+        flash('Unexpected error while running the analysis. Check the server log.', 'error')
+    else:
+        flash(f'Analysis finished in {seconds:.1f} s.', 'success')
+    return redirect(url_for('dashboard'))
 
 if __name__ == '__main__':
     with app.app_context():

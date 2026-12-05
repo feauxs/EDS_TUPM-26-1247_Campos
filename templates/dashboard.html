@@ -1,6 +1,82 @@
 {% extends 'base.html' %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Research Dashboard{% endblock %}
 {% block content %}
 <h2>Research Dashboard</h2>
-<p>Signed in as {{ current_user.email }}. The analysis results will appear here.</p>
+
+<section class="panel">
+    <p><strong>Project:</strong> LiDAR Return Reflectance versus Range in Autonomous Vehicle Scans</p>
+    <p><strong>Topic ID:</strong> AUT-01 (Autonomous Systems and Robotics, LiDAR Confidence Decay)</p>
+    <p><strong>Dataset:</strong> KITTI 3D Object Detection (training set, Velodyne LiDAR). Non-commercial use; raw data not redistributed.</p>
+    <p><strong>Selected subset:</strong> frames whose ID satisfies ID mod 25 = 22 (299 frames), 1,000 randomly sampled points per frame, then a 2 to 80 m range filter.</p>
+    {% if ready %}
+    <p><strong>Observations analyzed:</strong> {{ "{:,.0f}".format(cleaning['rows_after_cleaning']) }} points. <strong>Last run:</strong> {{ updated }}</p>
+    {% endif %}
+    <form method="POST" action="{{ url_for('run_analysis') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Run Analysis</button>
+    </form>
+</section>
+
+{% if not ready %}
+<p>No results yet. Click <strong>Run Analysis</strong> to process the dataset and generate the tables, graphs and animations.</p>
+{% else %}
+
+<h3>1. Cleaned data and cleaning summary</h3>
+<div class="two-col">
+    <div>
+        <p class="caption">Table 1. First 10 rows of the cleaned data (x, y, z, range in meters; reflectance is unitless, 0 to 1).</p>
+        <div class="scroll">{{ preview|safe }}</div>
+    </div>
+    <div>
+        <p class="caption">Table 2. Cleaning summary (row counts per step).</p>
+        <div class="scroll">{{ html['cleaning_summary']|safe }}</div>
+    </div>
+</div>
+<p class="note">Rows with a missing value or an exact duplicate are removed, and reflectance outside 0 to 1 is removed as invalid. Statistical outliers (IQR rule) are only flagged, not deleted, because strong reflectors such as signs are real returns.</p>
+
+<h3>2. Descriptive statistics</h3>
+<p class="caption">Table 3. Sample statistics (n-1 denominator). Variance is in squared units.</p>
+<div class="scroll">{{ html['descriptive_stats']|safe }}</div>
+<p class="note">Mean and median differ when a variable is skewed. Range is concentrated close to the sensor, so it has a long right tail.</p>
+
+<h3>3. Correlation</h3>
+<p class="caption">Table 4. Association between range (m) and reflectance, n = {{ "{:,.0f}".format(corr['n']) }}.</p>
+<div class="scroll">{{ html['correlation']|safe }}</div>
+<p class="note">Pearson r = {{ "%.3f"|format(corr['pearson_r']) }} measures straight-line association; Spearman &rho; = {{ "%.3f"|format(corr['spearman_rho']) }} measures rank (monotonic) association. When the two disagree, the relationship is not a single straight trend, so check the range-band table and graphs. This is association, not causation.</p>
+
+<h3>4. Near versus far comparison</h3>
+<p class="caption">Table 5. Reflectance by group (near: 2 to 20 m, far: 40 to 80 m).</p>
+<div class="scroll">{{ html['group_comparison']|safe }}</div>
+<p class="note">Mean reflectance is {{ "%.3f"|format(near['mean']) }} in the near group (n = {{ "{:,.0f}".format(near['count']) }}) and {{ "%.3f"|format(far['mean']) }} in the far group (n = {{ "{:,.0f}".format(far['count']) }}). The far group median is {{ "%.2f"|format(far['median']) }}. The groups have very different sizes, which should be kept in mind when comparing them.</p>
+
+<h3>5. Reflectance by range band</h3>
+<p class="caption">Table 6. Mean, median and share of zero readings in each range band (meters).</p>
+<div class="scroll">{{ html['band_summary']|safe }}</div>
+
+<h3>6. Static graphs</h3>
+<figure>
+    <img src="{{ url_for('output_file', filename='static/reflectance_vs_range.png') }}" alt="Reflectance versus range scatter plot">
+    <figcaption>Figure 1. Does reflectance change with range? Scatter of a 20,000-point sample with the mean per range band.</figcaption>
+</figure>
+<figure>
+    <img src="{{ url_for('output_file', filename='static/reflectance_histogram.png') }}" alt="Reflectance histogram near versus far">
+    <figcaption>Figure 2. How do near and far reflectance distributions differ? Density histogram of reflectance (0 to 1).</figcaption>
+</figure>
+<figure>
+    <img src="{{ url_for('output_file', filename='static/reflectance_boxplot.png') }}" alt="Reflectance boxplot by range band">
+    <figcaption>Figure 3. How does the spread of reflectance change across range bands (m)? Boxplot per band.</figcaption>
+</figure>
+
+<h3>7. Animations</h3>
+<p class="note">Use Play and Pause, or drag the slider.</p>
+<figure>
+    <iframe src="{{ url_for('output_file', filename='animations/animation_range_bands.html') }}" title="Range band reveal animation"></iframe>
+    <figcaption>Animation 1. Each frame adds the next range band (frame variable: band, in meters, from near to far) with the mean reflectance of that band. The vertical scale is fixed at 0 to 0.35 for every frame.</figcaption>
+</figure>
+<figure>
+    <iframe src="{{ url_for('output_file', filename='animations/animation_cumulative_frames.html') }}" title="Cumulative frames animation"></iframe>
+    <figcaption>Animation 2. Each frame adds more LiDAR frames (frame variable: cumulative frame count) and shows the running mean reflectance of the near and far groups. The data has frame IDs but no timestamps, so this is an accumulation of observations, not a time series.</figcaption>
+</figure>
+
+{% endif %}
 {% endblock %}
