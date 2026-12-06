@@ -31,7 +31,3 @@ Animated Sign In, Sign Up and Sign Out pages; password confirmation and duplicat
 checks; CSRF-protected sign out (POST); a data pipeline (`analysis/pipeline.py`); static
 graphs and Plotly animations (`analysis/visuals.py`); a protected dashboard with a Run
 Analysis button; protected output files.
-
-## Setup (Windows, PowerShell)
-
-1. Create and activate a virtual environment:
